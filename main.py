@@ -34,8 +34,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Only allow explicitly configured cross-origin websites.
-# Same-origin frontend requests do not need CORS.
 allowed_origins = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "").split(",")
@@ -55,10 +53,7 @@ if allowed_origins:
 class ChatRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    message: str = Field(
-        min_length=1,
-        max_length=4000,
-    )
+    message: str = Field(min_length=1, max_length=4000)
 
     @field_validator("message")
     @classmethod
@@ -77,8 +72,12 @@ async def health():
 
 
 @app.get("/api/status")
-async def status():
+@app.get("/ai/status")
+async def ai_status():
     return {
+        "status": "online",
+        "service": "KVM AI",
+        "provider": os.getenv("AI_PROVIDER", "openai"),
         "application": "KVM AI",
         "backend": "online",
         "ai_configured": ai_is_configured(),
@@ -109,7 +108,6 @@ async def chat(request: ChatRequest):
         ) from None
 
 
-# Serve the existing frontend.
 if FRONTEND_DIR.is_dir():
     app.mount(
         "/",
